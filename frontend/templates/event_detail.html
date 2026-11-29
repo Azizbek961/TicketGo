@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Event Details - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div id="eventDetailContent" class="row g-5">
+    <div class="col-12 text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const eventId = "{{ event_id }}";
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const container = document.getElementById('eventDetailContent');
+  try {
+    const event = await apiRequest(`/events/${eventId}/`);
+    container.innerHTML = `
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-lg overflow-hidden rounded-4">
+          <img src="${event.poster_url || '/static/images/placeholder_event.jpg'}" 
+               onerror="this.src='https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80'" 
+               alt="${event.title}" class="img-fluid w-100" style="max-height: 480px; object-fit: cover;">
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge bg-primary text-uppercase">${event.category}</span>
+          <span class="badge bg-secondary">${event.event_type}</span>
+        </div>
+        <h1 class="fw-bold mb-3">${event.title}</h1>
+
+        <div class="card p-3 border-0 bg-body-tertiary rounded-3 mb-4">
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <small class="text-secondary d-block"><i class="bi bi-calendar-event me-1"></i> Date & Time</small>
+              <strong>${event.event_date} at ${event.start_time.slice(0,5)}</strong>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-secondary d-block"><i class="bi bi-geo-alt me-1"></i> Venue & Hall</small>
+              <strong>${(event.venue && event.venue.name) || event.venue_name || 'Main Arena'} - ${(event.hall && event.hall.name) || event.hall_name || 'Main Hall'}</strong>
+              <div class="small text-muted">${(event.venue && event.venue.address) || ''}, ${(event.venue && event.venue.city) || event.venue_city || 'Tashkent'}</div>
+            </div>
+          </div>
+        </div>
+
+        <h5 class="fw-bold mb-2">About the Event</h5>
+        <p class="text-secondary mb-4" style="line-height: 1.7;">
+          ${event.description || 'Join us for an unforgettable live performance in Uzbekistan.'}
+        </p>
+
+        <div class="card p-4 border-primary border-2 shadow-sm rounded-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <span class="text-secondary small d-block">Ticket Pricing Starts From</span>
+              <h3 class="fw-bold text-primary mb-0">${formatUZS(event.base_price)}</h3>
+            </div>
+            <a href="/events/${event.id}/seats/" class="btn btn-primary btn-lg rounded-pill px-4 fw-bold shadow">
+              <i class="bi bi-grid-3x3-gap me-2"></i> Select Seats on Map
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    container.innerHTML = `<div class="col-12 text-center text-danger py-5">Failed loading event details: ${err.message}</div>`;
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="card shadow-lg border-0 rounded-4 p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div class="display-5 text-primary mb-2">
+            <i class="bi bi-person-circle"></i>
+          </div>
+          <h3 id="profileName" class="fw-bold mb-1">User Profile</h3>
+          <span id="profileRoleBadge" class="badge bg-primary-subtle text-primary border px-3 py-1 text-uppercase">Role</span>
+        </div>
+
+        <div class="list-group list-group-flush mb-4">
+          <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <div>
+              <small class="text-muted d-block">Email Address</small>
+              <strong id="profileEmail">...</strong>
+            </div>
+            <span id="emailVerifiedBadge" class="badge bg-warning text-dark">Unverified</span>
+          </div>
+
+          <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <div>
+              <small class="text-muted d-block">Phone Number</small>
+              <strong id="profilePhone">...</strong>
+            </div>
+            <span id="phoneVerifiedBadge" class="badge bg-warning text-dark">Unverified</span>
+          </div>
+
+          <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <div>
+              <small class="text-muted d-block">Account Status</small>
+              <strong class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Active</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verification Actions -->
+        <div class="card p-3 bg-body-tertiary border-0 rounded-3 mb-4">
+          <h6 class="fw-bold mb-2">Verify Contact (Uzbekistan SMS & Email)</h6>
+          <p class="small text-muted mb-3">Enter the 6-digit code received during registration.</p>
+          <div class="input-group mb-2">
+            <input type="text" id="verifyCodeInput" class="form-control" placeholder="Enter 6-digit code (e.g. 123456)">
+            <button id="verifyEmailBtn" class="btn btn-outline-primary btn-sm">Verify Email</button>
+            <button id="verifyPhoneBtn" class="btn btn-outline-success btn-sm">Verify Phone</button>
+          </div>
+        </div>
+
+        <button onclick="Auth.logout()" class="btn btn-outline-danger w-100 py-2 fw-semibold">
+          <i class="bi bi-box-arrow-right me-1"></i> Logout from TicketGo
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = Auth.getUser();
+  if (!user) {
+    window.location.href = '/login/?next=/profile/';
+    return;
+  }
+
+  try {
+    const profile = await apiRequest('/users/me/');
+    document.getElementById('profileName').textContent = profile.full_name;
+    document.getElementById('profileEmail').textContent = profile.email;
+    document.getElementById('profilePhone').textContent = profile.phone_number;
+    const roleBadge = document.getElementById('profileRoleBadge');
+    if (roleBadge) {
+      if (profile.role === 'admin') {
+        roleBadge.className = 'badge bg-danger px-3 py-2 text-uppercase';
+        roleBadge.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> Tizim Administratori (Admin)';
+      } else if (profile.role === 'organizer') {
+        roleBadge.className = 'badge bg-primary px-3 py-2 text-uppercase';
+        roleBadge.innerHTML = '<i class="bi bi-kanban me-1"></i> Tadbirlar Tashkilotchisi (Organizer)';
+      } else {
+        roleBadge.className = 'badge bg-success px-3 py-2 text-uppercase';
+        roleBadge.innerHTML = '<i class="bi bi-person-fill me-1"></i> Mijoz (Customer)';
+      }
+    }
+
+    if (profile.is_verified) {
+      document.getElementById('emailVerifiedBadge').className = 'badge bg-success';
+      document.getElementById('emailVerifiedBadge').textContent = 'Verified';
+      document.getElementById('phoneVerifiedBadge').className = 'badge bg-success';
+      document.getElementById('phoneVerifiedBadge').textContent = 'Verified';
+    }
+  } catch (err) {
+    console.error(err);
+  }
+
+  // Verification triggers
+  document.getElementById('verifyEmailBtn').addEventListener('click', async () => {
+    const code = document.getElementById('verifyCodeInput').value.trim();
+    if (!code) return showToast('Please enter verification code.', 'warning');
+    try {
+      await apiRequest('/users/verify-email/', 'POST', { code });
+      showToast('Email verified successfully!', 'success');
+      setTimeout(() => location.reload(), 1000);
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  });
+
+  document.getElementById('verifyPhoneBtn').addEventListener('click', async () => {
+    const code = document.getElementById('verifyCodeInput').value.trim();
+    if (!code) return showToast('Please enter verification code.', 'warning');
+    try {
+      await apiRequest('/users/verify-phone/', 'POST', { code });
+      showToast('Phone number verified successfully!', 'success');
+      setTimeout(() => location.reload(), 1000);
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  });
+});
+</script>
+{% endblock %}

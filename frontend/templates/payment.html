@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout & Payment - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-lg border-0 rounded-4 p-4 p-md-5">
+        <h3 class="fw-bold mb-1">Select Payment System</h3>
+        <p class="text-secondary small mb-4">Uzbekistan National Payment Methods & Instant Sandbox Gateway</p>
+
+        <!-- Payment Method Tabs -->
+        <div class="row g-3 mb-4" id="paymentMethodSelector">
+          <div class="col-sm-3 col-6">
+            <input type="radio" class="btn-check" name="payMethod" id="methodSimulated" value="SIMULATED" checked>
+            <label class="btn btn-outline-primary w-100 p-3 text-center rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" for="methodSimulated">
+              <i class="bi bi-credit-card-2-front fs-2 mb-1"></i>
+              <strong class="d-block small">Test Gateway</strong>
+              <small class="text-muted" style="font-size:0.65rem">Sandbox Card</small>
+            </label>
+          </div>
+          <div class="col-sm-3 col-6">
+            <input type="radio" class="btn-check" name="payMethod" id="methodPayme" value="PAYME">
+            <label class="btn btn-outline-primary w-100 p-3 text-center rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" for="methodPayme">
+              <i class="bi bi-wallet2 fs-2 mb-1 text-info"></i>
+              <strong class="d-block small">Payme</strong>
+              <small class="text-muted" style="font-size:0.65rem">Uzcard / Humo</small>
+            </label>
+          </div>
+          <div class="col-sm-3 col-6">
+            <input type="radio" class="btn-check" name="payMethod" id="methodClick" value="CLICK">
+            <label class="btn btn-outline-primary w-100 p-3 text-center rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" for="methodClick">
+              <i class="bi bi-phone-flip fs-2 mb-1 text-primary"></i>
+              <strong class="d-block small">Click</strong>
+              <small class="text-muted" style="font-size:0.65rem">Click Up / QR</small>
+            </label>
+          </div>
+          <div class="col-sm-3 col-6">
+            <input type="radio" class="btn-check" name="payMethod" id="methodUzum" value="UZUM">
+            <label class="btn btn-outline-primary w-100 p-3 text-center rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" for="methodUzum">
+              <i class="bi bi-bank fs-2 mb-1 text-purple"></i>
+              <strong class="d-block small">Uzum Bank</strong>
+              <small class="text-muted" style="font-size:0.65rem">Uzum Pay</small>
+            </label>
+          </div>
+        </div>
+
+        <!-- Simulated Card Details Form -->
+        <form id="paymentForm">
+          <div id="cardDetailsBox" class="bg-body-tertiary p-3 rounded-3 mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-credit-card me-1"></i> Card Details (Uzcard / Humo / Visa)</h6>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Card Number</label>
+              <input type="text" id="cardNumber" class="form-control" placeholder="8600 •••• •••• 9999" value="8600 4589 1234 5678">
+              <div class="form-text small">Tip: Any valid 16 digits works. End in <code>0000</code> to test simulated card decline.</div>
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Expiry Date</label>
+                <input type="text" id="cardExpiry" class="form-control" placeholder="12/28" value="12/28">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">CVV</label>
+                <input type="password" id="cardCvv" class="form-control" placeholder="•••" value="777">
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-primary-subtle border border-primary-subtle mb-4">
+            <span class="fw-bold">Total Payment Amount:</span>
+            <span id="paymentTotalAmount" class="fs-4 fw-bold text-primary">...</span>
+          </div>
+
+          <button type="submit" id="paySubmitBtn" class="btn btn-primary w-100 py-3 fw-bold rounded-3 shadow">
+            <i class="bi bi-shield-check me-1"></i> Pay Now & Generate QR Tickets
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const bookingId = "{{ booking_id }}";
+let bookingTotal = 0;
+const idempotencyKey = `idemp-${bookingId}-${Date.now()}`;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const booking = await apiRequest(`/bookings/${bookingId}/`);
+    bookingTotal = booking.total_price;
+    document.getElementById('paymentTotalAmount').textContent = formatUZS(bookingTotal);
+  } catch (err) {
+    showToast(`Failed loading booking: ${err.message}`, 'danger');
+  }
+
+  // Toggle card details form visibility
+  document.querySelectorAll('input[name="payMethod"]').forEach(r => {
+    r.addEventListener('change', (e) => {
+      const isSim = e.target.value === 'SIMULATED';
+      document.getElementById('cardDetailsBox').style.display = isSim ? 'block' : 'none';
+    });
+  });
+
+  // Submit Payment
+  document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const user = Auth.getUser();
+    if (!user) {
+      showToast('Please log in.', 'danger');
+      return;
+    }
+
+    const method = document.querySelector('input[name="payMethod"]:checked').value;
+    const btn = document.getElementById('paySubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Processing Payment...';
+
+    const payload = {
+      booking_id: bookingId,
+      user_id: user.id,
+      amount: bookingTotal,
+      payment_method: method,
+      idempotency_key: idempotencyKey,
+      card_number: document.getElementById('cardNumber').value.trim(),
+      card_expiry: document.getElementById('cardExpiry').value.trim(),
+      card_cvv: document.getElementById('cardCvv').value.trim(),
+    };
+
+    try {
+      const res = await apiRequest('/payments/process/', 'POST', payload);
+      if (res.payment_status === 'SUCCESS') {
+        showToast('Payment successful! Your tickets are generated.', 'success');
+        setTimeout(() => window.location.href = '/my-tickets/', 1200);
+      } else {
+        showToast(res.error_message || 'Payment was declined.', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = 'Try Again';
+      }
+    } catch (err) {
+      showToast(err.message, 'danger');
+      btn.disabled = false;
+      btn.innerHTML = 'Try Again';
+    }
+  });
+});
+</script>
+{% endblock %}

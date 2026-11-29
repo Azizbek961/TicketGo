@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Interactive Seat Selection - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <a href="/events/{{ event_id }}/" class="text-decoration-none text-secondary small">
+        <i class="bi bi-arrow-left me-1"></i> Back to Event Details
+      </a>
+      <h3 id="seatMapTitle" class="fw-bold mb-0">Select Your Seats</h3>
+    </div>
+    <div id="liveSyncStatus" class="small text-muted">
+      <span class="spinner-grow spinner-grow-sm text-success me-1"></span> Live Sync Active
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Seat Map Visual Area -->
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm p-4 rounded-4">
+        
+        <!-- Controls Bar (Zoom, Fullview, Info) -->
+        <div class="seat-controls-bar">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill">
+              <i class="bi bi-aspect-ratio me-1"></i> 20 Qator x 20 O'rindiq (400 joy)
+            </span>
+          </div>
+
+          <!-- Zoom Group -->
+          <div class="btn-group btn-group-sm seat-zoom-btn-group shadow-sm" role="group">
+            <button id="zoomOutBtn" class="btn btn-outline-secondary" title="Kichraytirish">
+              <i class="bi bi-zoom-out"></i>
+            </button>
+            <button id="zoomResetBtn" class="btn btn-outline-secondary px-2 fw-semibold" title="Asl holat">
+              <span id="zoomLevelText">100%</span>
+            </button>
+            <button id="zoomInBtn" class="btn btn-outline-secondary" title="Kattalashtirish">
+              <i class="bi bi-zoom-in"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage / Screen -->
+        <div class="stage-container">
+          <div class="stage-screen">
+            <i class="bi bi-music-note-beamed me-2"></i> SAHNA (STAGE) <i class="bi bi-music-note-beamed ms-2"></i>
+          </div>
+          <div class="stage-label" data-i18n="stage_screen">PARTER VA AMFITEATR O'RINLARI</div>
+        </div>
+
+        <!-- Live Seat Hover Info Ribbon -->
+        <div id="seatHoverBanner" class="seat-info-ribbon mb-3 shadow-sm">
+          <span><i class="bi bi-cursor-fill text-primary me-2"></i>Kerakli o'rindiq ustiga olib boring yoki bosing</span>
+          <span class="text-muted small">Maksimal 8 ta chipta</span>
+        </div>
+
+        <!-- Seat Color Legend with Pricing -->
+        <div class="seat-legend">
+          <div class="legend-item">
+            <span class="legend-dot" style="background-color: var(--seat-available);"></span>
+            <span data-i18n="seat_available">Bo'sh</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background-color: var(--seat-selected);"></span>
+            <span data-i18n="seat_selected">Tanlangan</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background-color: var(--seat-reserved);"></span>
+            <span data-i18n="seat_reserved">Vaqtincha band (10 daqiqa)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background-color: var(--seat-booked);"></span>
+            <span data-i18n="seat_booked">Sotilgan</span>
+          </div>
+        </div>
+
+        <!-- Sector Pricing Summary Pills -->
+        <div class="d-flex justify-content-center flex-wrap gap-2 mb-3 small">
+          <span class="badge border bg-warning-subtle text-warning-emphasis px-3 py-2 rounded-pill">
+            <i class="bi bi-star-fill text-warning me-1"></i> VIP (1-4 qatorlar): <strong>150,000 UZS</strong>
+          </span>
+          <span class="badge border bg-primary-subtle text-primary-emphasis px-3 py-2 rounded-pill">
+            <i class="bi bi-bullseye text-primary me-1"></i> Standart (5-14 qatorlar): <strong>100,000 UZS</strong>
+          </span>
+          <span class="badge border bg-success-subtle text-success-emphasis px-3 py-2 rounded-pill">
+            <i class="bi bi-ticket-perforated text-success me-1"></i> Ekonom (15-20 qatorlar): <strong>70,000 UZS</strong>
+          </span>
+        </div>
+
+        <!-- Dynamic Seat Grid Container -->
+        <div id="seatMapContainer" class="seat-grid-container">
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 text-muted">Zal o'rindiqlari sxemasi yuklanmoqda...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Summary Sidebar -->
+    <div class="col-lg-4">
+      <div class="checkout-panel shadow-sm">
+        <h5 class="fw-bold mb-3 border-bottom pb-2">Booking Summary</h5>
+        <div id="seatSummaryContainer">
+          <div class="text-center py-4 text-muted">
+            <i class="bi bi-grid-3x3-gap fs-1 mb-2"></i>
+            <p class="mb-0">Please click on seats in the map to select your tickets.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/seat_map.js"></script>
+<script>
+let seatMap;
+document.addEventListener('DOMContentLoaded', () => {
+  seatMap = new SeatMapController('seatMapContainer', 'seatSummaryContainer');
+  seatMap.init('{{ event_id }}');
+});
+
+window.addEventListener('beforeunload', () => {
+  if (seatMap) seatMap.destroy();
+});
+</script>
+{% endblock %}

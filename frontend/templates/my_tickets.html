@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}My Tickets - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">My Tickets & Bookings</h2>
+      <p class="text-secondary mb-0">View, download and present your digital QR entry passes</p>
+    </div>
+  </div>
+
+  <div id="ticketsListContainer" class="row g-4">
+    <div class="col-12 text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = Auth.getUser();
+  if (!user) {
+    window.location.href = '/login/?next=/my-tickets/';
+    return;
+  }
+
+  const container = document.getElementById('ticketsListContainer');
+
+  try {
+    const res = await apiRequest(`/tickets/?user_id=${user.id}`);
+    const tickets = res.results || res;
+
+    if (!tickets || tickets.length === 0) {
+      container.innerHTML = `
+        <div class="col-12 text-center py-5 text-muted">
+          <i class="bi bi-ticket-perforated fs-1 mb-3"></i>
+          <h4>You have no booked tickets yet</h4>
+          <p>Explore upcoming concerts, cinema and theatre shows to get started.</p>
+          <a href="/events/" class="btn btn-primary rounded-pill px-4">Browse Events</a>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = tickets.map(t => `
+      <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="badge ${t.is_used ? 'bg-secondary' : 'bg-success'} text-uppercase">
+                ${t.is_used ? 'Used' : 'Active Pass'}
+              </span>
+              <strong class="text-primary font-monospace">${t.ticket_number}</strong>
+            </div>
+
+            <div class="bg-body-tertiary p-3 rounded-3 mb-3">
+              <div class="row text-center g-2">
+                <div class="col-6 border-end">
+                  <small class="text-muted d-block">Row</small>
+                  <span class="fs-4 fw-bold">${t.row_number}</span>
+                </div>
+                <div class="col-6">
+                  <small class="text-muted d-block">Seat</small>
+                  <span class="fs-4 fw-bold">${t.seat_number}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between text-secondary small mb-3">
+              <span>Category: <strong>${t.seat_type}</strong></span>
+              <span>Paid: <strong>${formatUZS(t.price)}</strong></span>
+            </div>
+
+            <a href="/tickets/${t.id}/" class="btn btn-outline-primary w-100 mt-auto rounded-3 fw-bold">
+              <i class="bi bi-qr-code me-1"></i> View QR Pass
+            </a>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = `<div class="col-12 text-center text-danger">${err.message}</div>`;
+  }
+});
+</script>
+{% endblock %}
