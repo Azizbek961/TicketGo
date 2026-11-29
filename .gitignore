@@ -1,0 +1,111 @@
+# ==============================================================================
+# TicketGo - .gitignore
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Foydalanuvchi tomonidan so'ralgan maxsus papkalar (Ignored Services & Tests)
+# ------------------------------------------------------------------------------
+tests/
+user_service/
+frontend/
+payment_service/
+payment_servise/
+
+# ------------------------------------------------------------------------------
+# Python & Bytecode
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ------------------------------------------------------------------------------
+# Virtual Environment (Virtual muhitlar)
+# ------------------------------------------------------------------------------
+venv/
+.venv/
+env/
+.env.virtual/
+ENV/
+env.bak/
+venv.bak/
+
+# ------------------------------------------------------------------------------
+# Maxfiy ma'lumotlar va sozlamalar (Environment & Secrets)
+# ------------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+
+# ------------------------------------------------------------------------------
+# Django & Ma'lumotlar bazalari (Databases & SQLite)
+# ------------------------------------------------------------------------------
+*.sqlite3
+*.sqlite3-journal
+*.db
+*.dump
+local_settings.py
+db.sqlite3
+
+# ------------------------------------------------------------------------------
+# Statik va Media fayllar (Yuklangan tasvirlar, QR-kodlar)
+# ------------------------------------------------------------------------------
+media/
+*/media/
+media_data/
+qrcodes/
+*/media/qrcodes/
+static_collected/
+staticfiles/
+
+# ------------------------------------------------------------------------------
+# Celery & Fon vazifalari (Celery Beat & PID)
+# ------------------------------------------------------------------------------
+celerybeat-schedule
+celerybeat-schedule.*
+celerybeat.pid
+
+# ------------------------------------------------------------------------------
+# Loglar va runtime fayllar (Logs & Temporary)
+# ------------------------------------------------------------------------------
+*.log
+logs/
+*.pid
+*.seed
+
+# ------------------------------------------------------------------------------
+# Docker & Konteyner sozlamalari
+# ------------------------------------------------------------------------------
+.dockerignore.tmp
+docker-compose.override.yml
+
+# ------------------------------------------------------------------------------
+# IDE va Tizim fayllari (VS Code, PyCharm, OS)
+# ------------------------------------------------------------------------------
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
