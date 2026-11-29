@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Organizer Dashboard - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="bi bi-kanban text-primary me-2"></i>Event Organizer Dashboard</h2>
+      <p class="text-secondary mb-0">Manage your entertainment events, venues, halls, and seating arrangements</p>
+    </div>
+  </div>
+
+  <!-- Dashboard Tabs -->
+  <ul class="nav nav-pills mb-4" id="organizerTabs" role="tablist">
+    <li class="nav-item">
+      <button class="nav-link active fw-bold" id="tab-events-btn" data-bs-toggle="pill" data-bs-target="#tab-events">
+        <i class="bi bi-calendar3 me-1"></i> My Events
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-bold" id="tab-create-event-btn" data-bs-toggle="pill" data-bs-target="#tab-create-event">
+        <i class="bi bi-plus-circle me-1"></i> Create New Event
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-bold" id="tab-venues-btn" data-bs-toggle="pill" data-bs-target="#tab-venues">
+        <i class="bi bi-building me-1"></i> Venues & Seating Layout
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="organizerTabContent">
+    <!-- Tab 1: Events List -->
+    <div class="tab-pane fade show active" id="tab-events">
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Event Title</th>
+                  <th>Category</th>
+                  <th>Date & Time</th>
+                  <th>Venue & Hall</th>
+                  <th>Base Price</th>
+                  <th>Status</th>
+                  <th class="text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="organizerEventsTable">
+                <tr>
+                  <td colspan="7" class="text-center py-4 text-muted">Loading events...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Create Event -->
+    <div class="tab-pane fade" id="tab-create-event">
+      <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+        <h4 class="fw-bold mb-4">Publish a New Event</h4>
+        <form id="createEventForm">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Event Title</label>
+              <input type="text" id="evTitle" class="form-control" required placeholder="e.g. Yulduz Usmonova Grand Live Concert">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Category</label>
+              <select id="evCategory" class="form-select">
+                <option value="concert">Concert</option>
+                <option value="cinema">Cinema Movie</option>
+                <option value="theatre">Theatre</option>
+                <option value="comedy">Comedy</option>
+                <option value="sports">Sports</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Description</label>
+              <textarea id="evDescription" class="form-control" rows="3" required placeholder="Event description, performers, rules..."></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Venue</label>
+              <select id="evVenueSelect" class="form-select" required>
+                <option value="">Select Venue...</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Hall</label>
+              <select id="evHallSelect" class="form-select" required>
+                <option value="">Select Hall...</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Event Date</label>
+              <input type="date" id="evDate" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Start Time</label>
+              <input type="time" id="evStartTime" class="form-control" required value="19:00">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Base Price (UZS)</label>
+              <input type="number" id="evBasePrice" class="form-control" required value="80000" step="5000">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Poster Image URL</label>
+              <input type="url" id="evPosterUrl" class="form-control" placeholder="https://images.unsplash.com/photo-...">
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top">
+            <button type="submit" id="saveEventBtn" class="btn btn-primary px-4 py-2 fw-bold shadow">
+              <i class="bi bi-check-circle me-1"></i> Publish Event
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Tab 3: Venues & Seating Layout -->
+    <div class="tab-pane fade" id="tab-venues">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h5 class="fw-bold mb-3">Add New Venue & Hall</h5>
+            <form id="createVenueForm">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Venue Name</label>
+                <input type="text" id="venueName" class="form-control" required placeholder="e.g. Humo Arena">
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">City</label>
+                <input type="text" id="venueCity" class="form-control" required value="Tashkent">
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Address</label>
+                <input type="text" id="venueAddress" class="form-control" required placeholder="Street address...">
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Initial Hall Name</label>
+                <input type="text" id="hallName" class="form-control" required value="Main Arena Hall">
+              </div>
+              <button type="submit" class="btn btn-primary w-100 fw-bold">Create Venue & Hall</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h5 class="fw-bold mb-3">Seed & Configure Hall Seats</h5>
+            <p class="text-secondary small">Quickly generate standard seating grid (Rows A-H, 12 seats each) with VIP, Standard and Economy pricing.</p>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Target Hall</label>
+              <select id="seedHallSelect" class="form-select">
+                <option value="">Select Hall...</option>
+              </select>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small">Seats Per Row</label>
+                <input type="number" id="seedSeatsPerRow" class="form-control" value="12">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Base Seat Price (UZS)</label>
+                <input type="number" id="seedBasePrice" class="form-control" value="60000">
+              </div>
+            </div>
+
+            <button id="seedSeatsBtn" class="btn btn-success fw-bold">
+              <i class="bi bi-grid-fill me-1"></i> Generate Seating Grid
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let venuesData = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = Auth.getUser();
+  if (!user || (user.role !== 'organizer' && user.role !== 'admin')) {
+    showToast('Access restricted to organizers and admins.', 'danger');
+    setTimeout(() => window.location.href = '/', 1200);
+    return;
+  }
+
+  loadVenues();
+  loadOrganizerEvents();
+
+  // Create Event Submit
+  document.getElementById('createEventForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('saveEventBtn');
+    btn.disabled = true;
+
+    const payload = {
+      title: document.getElementById('evTitle').value.trim(),
+      description: document.getElementById('evDescription').value.trim(),
+      category: document.getElementById('evCategory').value,
+      venue_id: document.getElementById('evVenueSelect').value,
+      hall_id: document.getElementById('evHallSelect').value,
+      event_date: document.getElementById('evDate').value,
+      start_time: document.getElementById('evStartTime').value,
+      base_price: document.getElementById('evBasePrice').value,
+      poster_url: document.getElementById('evPosterUrl').value.trim(),
+      organizer_id: user.id,
+      status: 'PUBLISHED',
+    };
+
+    try {
+      await apiRequest('/events/', 'POST', payload);
+      showToast('Event created and published successfully!', 'success');
+      setTimeout(() => location.reload(), 1000);
+    } catch (err) {
+      showToast(err.message, 'danger');
+      btn.disabled = false;
+    }
+  });
+
+  // Create Venue Submit
+  document.getElementById('createVenueForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const venue = await apiRequest('/events/venues/', 'POST', {
+        name: document.getElementById('venueName').value.trim(),
+        city: document.getElementById('venueCity').value.trim(),
+        address: document.getElementById('venueAddress').value.trim(),
+      });
+      const hall = await apiRequest('/events/halls/', 'POST', {
+        venue: venue.id,
+        name: document.getElementById('hallName').value.trim(),
+        total_seats: 0,
+      });
+      showToast(`Venue "${venue.name}" & Hall created!`, 'success');
+      loadVenues();
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  });
+
+  // Seed Seats
+  document.getElementById('seedSeatsBtn').addEventListener('click', async () => {
+    const hallId = document.getElementById('seedHallSelect').value;
+    if (!hallId) return showToast('Please select a hall.', 'warning');
+    const seatsPerRow = document.getElementById('seedSeatsPerRow').value;
+    const basePrice = document.getElementById('seedBasePrice').value;
+
+    try {
+      const res = await apiRequest(`/events/halls/${hallId}/seed-seats/`, 'POST', {
+        seats_per_row: seatsPerRow,
+        base_price: basePrice,
+      });
+      showToast(res.message, 'success');
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  });
+});
+
+async function loadVenues() {
+  try {
+    const res = await apiRequest('/events/venues/');
+    venuesData = res.results || res;
+
+    const vSelect = document.getElementById('evVenueSelect');
+    const hSelect = document.getElementById('evHallSelect');
+    const seedHSelect = document.getElementById('seedHallSelect');
+
+    vSelect.innerHTML = '<option value="">Select Venue...</option>' + 
+      venuesData.map(v => `<option value="${v.id}">${v.name} (${v.city})</option>`).join('');
+
+    vSelect.addEventListener('change', () => {
+      const selVenue = venuesData.find(v => v.id === vSelect.value);
+      if (selVenue && selVenue.halls) {
+        hSelect.innerHTML = selVenue.halls.map(h => `<option value="${h.id}">${h.name} (${h.total_seats} seats)</option>`).join('');
+      } else {
+        hSelect.innerHTML = '<option value="">No halls found</option>';
+      }
+    });
+
+    // Populate seed hall select
+    let allHalls = [];
+    venuesData.forEach(v => {
+      (v.halls || []).forEach(h => allHalls.push({ ...h, venueName: v.name }));
+    });
+    seedHSelect.innerHTML = '<option value="">Select Hall...</option>' +
+      allHalls.map(h => `<option value="${h.id}">${h.venueName} - ${h.name}</option>`).join('');
+
+  } catch (err) {
+    console.warn("Could not load venues:", err);
+  }
+}
+
+async function loadOrganizerEvents() {
+  const user = Auth.getUser();
+  try {
+    const res = await apiRequest(`/events/?organizer_id=${user.id}`);
+    const events = res.results || res;
+    const tbody = document.getElementById('organizerEventsTable');
+
+    if (!events || events.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">You have not created any events yet.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = events.map(e => `
+      <tr>
+        <td class="ps-4 fw-bold">${e.title}</td>
+        <td><span class="badge bg-primary-subtle text-primary text-uppercase">${e.category}</span></td>
+        <td>${e.event_date} ${e.start_time.slice(0,5)}</td>
+        <td>${e.venue_name || 'Arena'} - ${e.hall_name || 'Main'}</td>
+        <td class="fw-bold">${formatUZS(e.base_price)}</td>
+        <td><span class="badge bg-success">${e.status}</span></td>
+        <td class="text-end pe-4">
+          <a href="/events/${e.id}/" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-eye"></i></a>
+          <a href="/events/${e.id}/seats/" class="btn btn-sm btn-outline-primary"><i class="bi bi-grid-3x3"></i> Seats</a>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    console.error(err);
+  }
+}
+</script>
+{% endblock %}

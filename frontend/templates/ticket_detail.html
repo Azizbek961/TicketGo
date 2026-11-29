@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Digital QR Ticket Pass - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="/my-tickets/" class="text-decoration-none text-secondary small">
+          <i class="bi bi-arrow-left me-1"></i> Back to My Tickets
+        </a>
+        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-printer me-1"></i> Print / Save
+        </button>
+      </div>
+
+      <!-- Ticket Pass Card -->
+      <div id="ticketPassContent">
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ticketId = "{{ ticket_id }}";
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const container = document.getElementById('ticketPassContent');
+  try {
+    const ticket = await apiRequest(`/tickets/${ticketId}/`);
+    let qrImgSrc = ticket.qr_code_image || '';
+
+    // If qr_code_image is relative, construct full URL
+    if (qrImgSrc && !qrImgSrc.startsWith('http') && !qrImgSrc.startsWith('/media/')) {
+      qrImgSrc = `/media/${qrImgSrc}`;
+    }
+
+    container.innerHTML = `
+      <div class="ticket-pass">
+        <div class="ticket-header">
+          <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-ticket-perforated-fill"></i> TicketGo Entry Pass</h4>
+          <span class="badge ${ticket.is_used ? 'bg-secondary' : 'bg-success'} text-uppercase px-3 py-1">
+            ${ticket.is_used ? 'ALREADY USED' : 'VALID ADMISSION'}
+          </span>
+          <div class="font-monospace text-muted mt-2">${ticket.ticket_number}</div>
+        </div>
+
+        <div class="text-center my-3">
+          <div class="qr-code-box">
+            <img src="${qrImgSrc || 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(ticket.ticket_number)}" 
+                 alt="Ticket QR Code">
+          </div>
+          <div class="small text-muted" data-i18n="ticket_qr_msg">Scan at venue gate for entry</div>
+        </div>
+
+        <div class="card p-3 border-0 bg-body-tertiary rounded-3 my-3">
+          <div class="row text-center g-2">
+            <div class="col-6 border-end">
+              <small class="text-muted d-block">Row</small>
+              <h3 class="fw-bold mb-0 text-primary">${ticket.row_number}</h3>
+            </div>
+            <div class="col-6">
+              <small class="text-muted d-block">Seat</small>
+              <h3 class="fw-bold mb-0 text-primary">${ticket.seat_number}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between text-secondary small py-2 border-top">
+          <span>Tier / Category</span>
+          <strong>${ticket.seat_type}</strong>
+        </div>
+        <div class="d-flex justify-content-between text-secondary small py-2 border-top">
+          <span>Price Paid</span>
+          <strong>${formatUZS(ticket.price)}</strong>
+        </div>
+        <div class="d-flex justify-content-between text-secondary small py-2 border-top">
+          <span>Issued Date</span>
+          <span>${new Date(ticket.created_at).toLocaleDateString()}</span>
+        </div>
+
+        <div class="mt-4 pt-3 text-center border-top">
+          <button class="btn btn-outline-success btn-sm w-100" id="testGateScanBtn">
+            <i class="bi bi-upc-scan me-1"></i> Simulate Gatekeeper Scanner Verification
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('testGateScanBtn').addEventListener('click', async () => {
+      try {
+        const verifyRes = await apiRequest('/tickets/verify/', 'POST', {
+          ticket_number: ticket.ticket_number
+        });
+        showToast(verifyRes.message, verifyRes.valid ? 'success' : 'warning');
+        setTimeout(() => location.reload(), 1200);
+      } catch (err) {
+        showToast(err.message, 'danger');
+      }
+    });
+
+  } catch (err) {
+    container.innerHTML = `<div class="text-danger text-center">${err.message}</div>`;
+  }
+});
+</script>
+{% endblock %}

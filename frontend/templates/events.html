@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Events Catalog - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4 mb-5">
+    <div class="col-12">
+      <h2 class="fw-bold mb-3">Discover Entertainment Events</h2>
+      <!-- Filters Row -->
+      <div class="card p-3 border-0 shadow-sm rounded-4">
+        <div class="row g-2">
+          <div class="col-md-4">
+            <input type="text" id="filterSearch" class="form-control" placeholder="Search event or artist...">
+          </div>
+          <div class="col-md-3">
+            <select id="filterCategory" class="form-select">
+              <option value="">All Categories</option>
+              <option value="concert">Concerts</option>
+              <option value="cinema">Cinema Movies</option>
+              <option value="theatre">Theatre</option>
+              <option value="comedy">Comedy</option>
+              <option value="sports">Sports</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select id="filterCity" class="form-select">
+              <option value="">All Cities (Uzbekistan)</option>
+              <option value="Tashkent">Tashkent</option>
+              <option value="Samarkand">Samarkand</option>
+              <option value="Bukhara">Bukhara</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <button id="applyFiltersBtn" class="btn btn-primary w-100 fw-bold">
+              Filter
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="eventsGrid" class="row g-4">
+    <div class="col-12 text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const searchInput = document.getElementById('filterSearch');
+  const catSelect = document.getElementById('filterCategory');
+  const citySelect = document.getElementById('filterCity');
+
+  if (params.get('search')) searchInput.value = params.get('search');
+  if (params.get('category')) catSelect.value = params.get('category');
+  if (params.get('city')) citySelect.value = params.get('city');
+
+  loadEvents();
+
+  document.getElementById('applyFiltersBtn').addEventListener('click', loadEvents);
+});
+
+async function loadEvents() {
+  const container = document.getElementById('eventsGrid');
+  container.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>';
+
+  const search = document.getElementById('filterSearch').value.trim();
+  const category = document.getElementById('filterCategory').value;
+  const city = document.getElementById('filterCity').value;
+
+  const queryParams = new URLSearchParams();
+  if (search) queryParams.append('search', search);
+  if (category) queryParams.append('category', category);
+  if (city) queryParams.append('city', city);
+
+  try {
+    const res = await apiRequest(`/events/?${queryParams.toString()}`);
+    const events = res.results || res;
+
+    if (!events || events.length === 0) {
+      container.innerHTML = `
+        <div class="col-12 text-center py-5 text-muted">
+          <i class="bi bi-calendar-x fs-1 mb-3"></i>
+          <h4>No events matching your search</h4>
+          <p>Try adjusting your category or city filters.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = events.map(e => `
+      <div class="col-lg-3 col-md-6">
+        <div class="event-card">
+          <div class="event-poster-wrapper">
+            <img src="${e.poster_url || '/static/images/placeholder_event.jpg'}" 
+                 onerror="this.src='https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=600&auto=format&fit=crop&q=80'" 
+                 alt="${e.title}" class="event-poster">
+            <span class="event-badge">${e.category}</span>
+          </div>
+          <div class="event-body">
+            <h5 class="event-title text-truncate">${e.title}</h5>
+            <div class="event-meta">
+              <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> ${e.venue_name || 'Humo Arena'}, ${e.venue_city || 'Tashkent'}</span>
+              <span><i class="bi bi-calendar3 text-primary me-1"></i> ${e.event_date} at ${e.start_time.slice(0,5)}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+              <div>
+                <small class="text-muted d-block">From</small>
+                <strong class="text-primary">${formatUZS(e.base_price)}</strong>
+              </div>
+              <a href="/events/${e.id}/" class="btn btn-sm btn-primary rounded-pill px-3">
+                Buy Tickets
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = `<div class="col-12 text-center text-danger py-5">Failed loading events: ${err.message}</div>`;
+  }
+}
+</script>
+{% endblock %}

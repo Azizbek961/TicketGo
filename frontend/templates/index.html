@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}TicketGo - Uzbekistan's Premier Ticket Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container">
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill mb-3 fw-semibold">
+      <i class="bi bi-stars me-1"></i> Over 50,000+ Happy Attendees
+    </span>
+    <h1 class="hero-title" data-i18n="hero_title">
+      Discover Unforgettable Experiences in Uzbekistan
+    </h1>
+    <p class="hero-subtitle" data-i18n="hero_sub">
+      Book tickets for the biggest concerts, movies, theatre shows, and comedy events with instant QR passes.
+    </p>
+
+    <!-- Search Box -->
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <form id="heroSearchForm" class="card shadow-lg p-2 border-0 rounded-4">
+          <div class="input-group">
+            <span class="input-group-text bg-transparent border-0 ps-3">
+              <i class="bi bi-search text-muted fs-5"></i>
+            </span>
+            <input type="text" id="heroSearchInput" class="form-control border-0 shadow-none fs-5" 
+                   placeholder="Search events, artists, venues..." data-i18n="search_placeholder">
+            <button class="btn btn-primary px-4 py-2 rounded-3 fw-bold" type="submit" data-i18n="search_btn">
+              Find Events
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Categories Bar -->
+<section class="py-4 border-bottom">
+  <div class="container">
+    <div class="d-flex gap-2 overflow-x-auto pb-2 justify-content-lg-center">
+      <a href="/events/" class="btn btn-outline-secondary rounded-pill active px-3" data-i18n="cat_all">All Categories</a>
+      <a href="/events/?category=concert" class="btn btn-outline-secondary rounded-pill px-3"><i class="bi bi-music-note-beamed me-1"></i> Concerts</a>
+      <a href="/events/?category=cinema" class="btn btn-outline-secondary rounded-pill px-3"><i class="bi bi-film me-1"></i> Cinema</a>
+      <a href="/events/?category=theatre" class="btn btn-outline-secondary rounded-pill px-3"><i class="bi bi-masks-theater me-1"></i> Theatre</a>
+      <a href="/events/?category=comedy" class="btn btn-outline-secondary rounded-pill px-3"><i class="bi bi-emoji-laughing me-1"></i> Comedy</a>
+      <a href="/events/?category=sports" class="btn btn-outline-secondary rounded-pill px-3"><i class="bi bi-trophy me-1"></i> Sports</a>
+    </div>
+  </div>
+</section>
+
+<!-- Featured & Popular Events -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" data-i18n="popular_title">Popular & Featured Events</h2>
+        <p class="text-secondary mb-0">Trending events selling out fast across Tashkent and Samarkand</p>
+      </div>
+      <a href="/events/" class="btn btn-outline-primary btn-sm rounded-pill px-3">View All <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div id="popularEventsContainer" class="row g-4">
+      <div class="col-12 text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Upcoming Shows -->
+<section class="py-5 bg-body-tertiary">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" data-i18n="upcoming_title">Upcoming Shows</h2>
+        <p class="text-secondary mb-0">Upcoming entertainment calendar for this season</p>
+      </div>
+    </div>
+
+    <div id="upcomingEventsContainer" class="row g-4">
+      <div class="col-12 text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const searchForm = document.getElementById('heroSearchForm');
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const query = document.getElementById('heroSearchInput').value.trim();
+    window.location.href = `/events/?search=${encodeURIComponent(query)}`;
+  });
+
+  // Load Popular & Upcoming Events from Gateway
+  try {
+    const popular = await apiRequest('/events/popular/');
+    renderEventCards('popularEventsContainer', popular.results || popular);
+
+    const upcoming = await apiRequest('/events/upcoming/');
+    renderEventCards('upcomingEventsContainer', upcoming.results || upcoming);
+  } catch (err) {
+    console.error("Error loading events:", err);
+  }
+});
+
+function renderEventCards(containerId, events) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  if (!events || events.length === 0) {
+    container.innerHTML = `
+      <div class="col-12 text-center py-4 text-muted">
+        <p>No events found at the moment.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = events.map(e => `
+    <div class="col-lg-3 col-md-6">
+      <div class="event-card">
+        <div class="event-poster-wrapper">
+          <img src="${e.poster_url || '/static/images/placeholder_event.jpg'}" 
+               onerror="this.src='https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80'" 
+               alt="${e.title}" class="event-poster">
+          <span class="event-badge">${e.category}</span>
+        </div>
+        <div class="event-body">
+          <h5 class="event-title text-truncate">${e.title}</h5>
+          <div class="event-meta">
+            <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> ${e.venue_name || 'Humo Arena'}, ${e.venue_city || 'Tashkent'}</span>
+            <span><i class="bi bi-calendar3 text-primary me-1"></i> ${e.event_date} at ${e.start_time.slice(0,5)}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+            <div>
+              <small class="text-muted d-block">From</small>
+              <strong class="text-primary">${formatUZS(e.base_price)}</strong>
+            </div>
+            <a href="/events/${e.id}/" class="btn btn-sm btn-primary rounded-pill px-3">
+              Buy Tickets
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+</script>
+{% endblock %}

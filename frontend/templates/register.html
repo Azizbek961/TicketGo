@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Register - TicketGo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="card shadow-lg border-0 rounded-4 p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div class="display-6 fw-bold text-primary mb-2">
+            <i class="bi bi-person-plus-fill"></i>
+          </div>
+          <h3 class="fw-bold mb-1">Create TicketGo Account</h3>
+          <p class="text-secondary small">Join thousands of entertainment lovers in Uzbekistan</p>
+        </div>
+
+        <form id="registerForm">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-person"></i></span>
+              <input type="text" id="regFullName" class="form-control" required placeholder="e.g. Jasur Rashidov">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+              <input type="email" id="regEmail" class="form-control" required placeholder="jasur@example.uz">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Phone Number (Uzbekistan)</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+              <input type="tel" id="regPhone" class="form-control" required placeholder="+998 90 123 45 67">
+            </div>
+            <div class="form-text small">Use standard format: +998901234567</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Account Role</label>
+            <select id="regRole" class="form-select">
+              <option value="customer" selected>Customer (Buy Tickets)</option>
+              <option value="organizer">Event Organizer (Create & Manage Shows)</option>
+            </select>
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Password</label>
+              <input type="password" id="regPassword" class="form-control" required minlength="8" placeholder="••••••••">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Confirm Password</label>
+              <input type="password" id="regPasswordConfirm" class="form-control" required minlength="8" placeholder="••••••••">
+            </div>
+          </div>
+
+          <button type="submit" id="regBtn" class="btn btn-primary w-100 py-2 fw-bold rounded-3 shadow">
+            Create Account
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top text-center small text-secondary">
+          Already have an account? <a href="/login/" class="text-primary fw-semibold text-decoration-none">Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const full_name = document.getElementById('regFullName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const phone_number = document.getElementById('regPhone').value.trim();
+  const role = document.getElementById('regRole').value;
+  const password = document.getElementById('regPassword').value;
+  const password_confirm = document.getElementById('regPasswordConfirm').value;
+  const btn = document.getElementById('regBtn');
+
+  if (password !== password_confirm) {
+    showToast('Passwords do not match.', 'danger');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Creating Account...';
+
+  try {
+    const res = await apiRequest('/auth/register/', 'POST', {
+      full_name,
+      email,
+      phone_number,
+      role,
+      password,
+      password_confirm,
+    });
+
+    Auth.setAuth(res.tokens, res.user);
+    showToast('Account created successfully! Welcome to TicketGo.', 'success');
+    setTimeout(() => window.location.href = '/', 1000);
+  } catch (err) {
+    showToast(err.message || 'Registration failed.', 'danger');
+    btn.disabled = false;
+    btn.innerHTML = 'Create Account';
+  }
+});
+</script>
+{% endblock %}

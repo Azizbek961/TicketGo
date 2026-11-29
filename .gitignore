@@ -5,9 +5,7 @@
 # ------------------------------------------------------------------------------
 # Foydalanuvchi tomonidan so'ralgan maxsus papkalar (Ignored Services & Tests)
 # ------------------------------------------------------------------------------
-tests/
 user_service/
-frontend/
 payment_service/
 payment_servise/
 
